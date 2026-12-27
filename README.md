@@ -44,7 +44,7 @@
 适用于 Apple Silicon Mac。第一次安装需要联网，准备好 [Homebrew](https://brew.sh/zh-cn/) 或自行提供 `uv` 和 `ffmpeg`。要使用标签页模式，还需要桌面版 Google Chrome。
 
 1. 在 [Releases](../../releases/tag/v1.1.0) 里下载 **`TingBiao-v1.1.0-macOS.zip`**，解压到一个可写、可长期保留的目录。里面包含本机服务、工作台和可选扩展。
-2. 在解压后的文件夹中打开终端。确认当前目录里有 `scripts/` 和 `uv.lock`，执行以下命令。
+2. 在「访达」中打开解压后的文件夹，确认里面有 `scripts/` 和 `uv.lock`。打开「终端」，输入 `cd` 和一个空格，把这个文件夹拖入终端窗口，按回车。然后逐行执行以下命令。
 
    ```bash
    brew install uv ffmpeg
@@ -52,12 +52,23 @@
    ./scripts/start.sh
    ```
 
-   已有依赖可跳过第一行。安装脚本会准备 Python 3.12 环境，下载约 539 MB 的[中英双语识别模型](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20.tar.bz2)，并检查能否加载。
+   已有依赖可跳过第一行。安装脚本会准备 Python 3.12 环境，下载[中英双语识别模型](https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-bilingual-zh-en-2023-02-20.tar.bz2)，并检查能否加载。模型单独下载约 511 MB，解压后约占 557 MB。安装期间会同时保留压缩包和解压文件，还需要空间安装 Python 依赖。
 3. 打开自动弹出的工作台，或在浏览器输入 `http://127.0.0.1:18761/`。确认顶部显示 **本地识别已就绪**。在右侧「关注词」中添加一个词，先选「仅标记」。
 4. 在「公开直播链接」里输入正在直播的 B 站房间号，点 **开始收听**。看见文字持续出现后，就能切去做别的事。也可以[用 Chrome 收听登录后的页面](docs/guide.md#收听登录后的页面)。
 5. 点 **停止并保存**。在「命中提醒」中选一句回听，或导出带标记的 WAV、SRT 字幕、TXT、JSON 和 ZIP 文件。
 
 以后双击 **启动听标.command** 即可。结束一场收听用工作台里的「停止并保存」，退出整个服务用 **停止听标.command**。
+
+<details>
+<summary>可选 · 核对下载文件</summary>
+
+在同一个发布页下载 `SHA256SUMS`，与原 ZIP 放在同一文件夹。在该文件夹的终端执行下面的命令，出现 `TingBiao-v1.1.0-macOS.zip: OK` 表示 ZIP 与发布时的校验值一致。
+
+```bash
+shasum -a 256 -c SHA256SUMS
+```
+
+</details>
 
 ## 哪些词值得打断你
 
