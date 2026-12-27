@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>听标 · Chrome 扩展安装与配对引导</title>
+    <link rel="stylesheet" href="/static/extension.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">听</span>
+          <div>
+            <h1>Chrome 扩展安装与安全配对</h1>
+            <p class="subtitle">可选安装 · 关掉听标工作台也能持续后台静默收听已购或登录直播</p>
+          </div>
+        </div>
+        <nav class="topbar-actions" aria-label="页面导航">
+          <a class="btn btn-ghost" href="/">返回听标工作台</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <section class="card" aria-labelledby="pairing-heading">
+        <div class="card-head">
+          <div>
+            <h2 id="pairing-heading">1. 本机配对状态</h2>
+            <p class="muted">配对一次即可长期使用，随时可在此一键撤销；撤销后若扩展正在收听将立即停止并保存。</p>
+          </div>
+          <span id="pair-badge" class="badge badge-idle">加载中…</span>
+        </div>
+
+        <dl class="meta-grid">
+          <div class="meta-item">
+            <dt>本机服务端口</dt>
+            <dd id="meta-port" class="mono">—</dd>
+          </div>
+          <div class="meta-item">
+            <dt>当前绑定 ID</dt>
+            <dd id="meta-binding" class="mono">未配对</dd>
+          </div>
+          <div class="meta-item">
+            <dt>已绑扩展标识</dt>
+            <dd id="meta-ext-id" class="mono">—</dd>
+          </div>
+          <div class="meta-item">
+            <dt>扩展收听状态</dt>
+            <dd id="meta-session">空闲</dd>
+          </div>
+          <div class="meta-item">
+            <dt>配对时间</dt>
+            <dd id="meta-paired-at">—</dd>
+          </div>
+          <div class="meta-item">
+            <dt>最近验证</dt>
+            <dd id="meta-last-seen">—</dd>
+          </div>
+        </dl>
+
+        <div class="actions-row">
+          <button id="btn-generate-code" class="btn btn-primary" type="button">
+            生成一次性配对串
+          </button>
+          <button id="btn-refresh" class="btn btn-secondary" type="button">
+            刷新状态
+          </button>
+          <button id="btn-revoke" class="btn btn-danger" type="button" disabled>
+            撤销配对并停止扩展收听
+          </button>
+        </div>
+
+        <div id="feedback-banner" class="banner hidden" role="status" aria-live="polite"></div>
+
+        <div id="pair-code-box" class="pair-box hidden" aria-live="polite">
+          <div class="pair-box-head">
+            <strong>一次性配对串（仅显示一次，请勿贴给或发给他人）</strong>
+            <span id="pair-countdown" class="countdown mono">剩余 180 秒</span>
+          </div>
+          <div class="pair-code-row">
+            <code id="pair-code-value" class="pair-code mono"></code>
+            <button id="btn-copy-code" class="btn btn-primary btn-sm" type="button">复制配对串</button>
+            <button id="btn-hide-code" class="btn btn-ghost btn-sm" type="button">隐藏</button>
+          </div>
+          <p class="pair-hint">
+            请打开 Chrome 扩展的「选项 / 设置页」，确认端口为 <strong id="hint-port" class="mono">18761</strong>，粘贴上方配对串并点击「配对并验证本机服务」。配对码等同于本机授权凭证，<strong>不得贴给他人或发到群里</strong>；配对成功后立即作废。
+          </p>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="install-heading">
+        <h2 id="install-heading">2. 手动安装与首次配对步骤</h2>
+        <p class="muted">本工具不会自动安装扩展或修改您的 Chrome 配置，需由您本人主动完成加载：</p>
+        <ol class="steps-list">
+          <li>
+            在桌面 Chrome 地址栏打开 <code class="mono">chrome://extensions/</code>，开启右上角<strong>「开发者模式」</strong>。
+          </li>
+          <li>
+            点击左上角<strong>「加载已解压的扩展程序」</strong>，选择本项目中的 <code class="mono">chrome-extension</code> 文件夹（无需构建，直接加载即可）。
+          </li>
+          <li>
+            在上方点击<strong>「生成一次性配对串」</strong>并复制（切勿贴给他人）。
+          </li>
+          <li>
+            点击工具栏中的「听标」扩展图标（未配对时会自动打开扩展设置页），或在 <code class="mono">chrome://extensions/</code> 中点击听标扩展的「详细信息 → 扩展程序选项」，填入端口与配对串完成本机配对。
+          </li>
+          <li>
+            回到已登录的直播标签页，点击工具栏听标图标（或按快捷键 macOS <kbd>Control+Shift+U</kbd> / Windows 与 Linux <kbd>Alt+Shift+U</kbd>）即可开始静默收听；再次点击图标或在听标工作台点「停止并保存」均可结束。
+          </li>
+        </ol>
+      </section>
+
+      <section class="card" aria-labelledby="boundary-heading">
+        <h2 id="boundary-heading">3. 权限隔离、防串音与静音边界说明</h2>
+        <ul class="notes-list">
+          <li>
+            <strong>最小权限与本机直连：</strong>
+            音频只传给已配对的本机服务。选中 B 站直播页时，扩展还会提供数字房间号，本机据此查询公开主播名和标题。扩展不发送原始网址、页面标题或正文，不读取其他标签页，不申请 Cookie、全站访问或麦克风权限。
+          </li>
+          <li>
+            <strong>可关工作台，需保留来源页：</strong>
+            关闭或刷新工作台仍会继续记录和提醒，重开 <a href="/">听标工作台</a> 即可查看或停止。请保留目标直播页，保持 Mac 唤醒。合盖休眠会中断收听，唤醒后检查播放和收听状态，必要时重新开始。
+          </li>
+          <li>
+            <strong>换页自动停止与连播提示：</strong>
+            请将直播 A 独占一个标签页、B 在其他标签页打开，并关闭 A 的自动连播。目标标签页发生页内地址变化、刷新、跳转、关闭或替换时，扩展会自动停止并保存，不会把新声音混进原记录。同一地址内的自动连播或页内换台无法被浏览器识别，请先关闭自动连播。
+          </li>
+          <li>
+            <strong>静默采集与停止后的声音恢复：</strong>
+            采集中默认阻断该标签页外放，不改动系统音量和其他标签页声音。<strong>建议停止前先在来源页暂停播放</strong>；正常停止时会尽量保持原页面静音，如需恢复外放，请在 Chrome 标签栏右键该标签页取消静音。若遇异常退出或断电，可能恢复外放。
+          </li>
+          <li>
+            <strong>连续无声提醒：</strong>
+            若超过 10 秒未收到有效声音，扩展图标会显示「静」徽标并提示检查来源页（播放暂停、登录过期、页面静音或播放器限制都可能造成无声）。
+          </li>
+          <li>
+            <strong>飞书提醒说明：</strong>
+            开启「标记并通知」后，命中词、来源及部分原话会发到指定飞书群。B 站提醒包含可查到的主播名和标题，<strong>点击标题即可进入直播间</strong>。只发公开房间链接，不发播放凭据、音频或整篇转写。
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <script src="/static/extension.js" defer></script>
+  </body>
+</html>

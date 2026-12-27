@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>听标扩展 · 配对与状态设置</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="head">
+        <div class="brand">
+          <span class="mark" aria-hidden="true">听</span>
+          <div>
+            <h1>听标 · Chrome 扩展设置</h1>
+            <p class="sub">仅向已配对的本机 127.0.0.1 听标服务传输当前标签页音频</p>
+          </div>
+        </div>
+        <span id="status-badge" class="badge badge-idle">加载中…</span>
+      </header>
+
+      <section class="card" aria-labelledby="live-heading">
+        <div class="row-between">
+          <h2 id="live-heading">当前收听状态</h2>
+          <button id="btn-stop" class="btn btn-danger btn-sm" type="button" disabled>
+            停止当前收听并保存
+          </button>
+        </div>
+        <p id="status-message" class="status-text">正在读取状态…</p>
+        <div id="silence-banner" class="banner banner-warn hidden" role="alert">
+          已连续静音超过 10 秒：请切回原直播标签页检查播放器是否暂停、静音、登录失效或存在播放器限制。
+        </div>
+        <div id="stop-hint-banner" class="banner banner-info hidden"></div>
+        <dl class="kv">
+          <div><dt>当前会话</dt><dd id="kv-session" class="mono">—</dd></div>
+          <div><dt>已传音频块</dt><dd id="kv-chunks" class="mono">0</dd></div>
+          <div><dt>本机连接地址</dt><dd id="kv-ws" class="mono">ws://127.0.0.1:18761/ws/extension-audio</dd></div>
+          <div><dt>绑定 ID</dt><dd id="kv-binding" class="mono">未配对</dd></div>
+        </dl>
+      </section>
+
+      <section class="card" aria-labelledby="pair-heading">
+        <h2 id="pair-heading">本机服务端口与一次性配对</h2>
+        <p class="muted">
+          请先打开本机听标配对引导页生成一次性配对串（有效期 3 分钟，仅使用一次），再粘贴到下方完成双向验证。
+        </p>
+
+        <div class="field-row">
+          <label for="input-port">本机服务端口（仅允许 127.0.0.1）</label>
+          <div class="inline">
+            <input id="input-port" type="number" min="1" max="65535" value="18761" />
+            <button id="btn-save-port" class="btn btn-secondary" type="button">保存端口</button>
+            <button id="btn-open-guide" class="btn btn-ghost" type="button">打开本机配对引导页</button>
+          </div>
+        </div>
+
+        <form id="pair-form" class="field-row" autocomplete="off">
+          <label for="input-pair-code">一次性配对串（格式 TB1.xxx.xxx）</label>
+          <div class="inline">
+            <input
+              id="input-pair-code"
+              type="password"
+              placeholder="粘贴从 /static/extension.html 复制的配对串"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="btn-pair" class="btn btn-primary" type="submit">配对并验证本机服务</button>
+          </div>
+        </form>
+
+        <div class="actions">
+          <button id="btn-verify" class="btn btn-secondary" type="button">测试本机服务连接</button>
+          <button id="btn-clear-pairing" class="btn btn-ghost" type="button">清除扩展本地配对凭据</button>
+        </div>
+
+        <div id="feedback" class="banner hidden" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="card" aria-labelledby="tips-heading">
+        <h2 id="tips-heading">使用方式与边界说明</h2>
+        <ul class="tips">
+          <li><strong>后台收听</strong>时可以关掉工作台。请保留目标直播页并保持 Mac 唤醒。合盖休眠会中断收听，唤醒后检查播放和收听状态，必要时重新开始。</li>
+          <li><strong>启动与停止：</strong>切换到目标直播标签页，点击工具栏「听标」图标或按快捷键 <kbd>Ctrl+Shift+U</kbd>（macOS 为 <kbd>Control+Shift+U</kbd>）即可开始静默收听；再次点击图标、点击本页「停止」或在听标工作台点「停止」都会保存收尾。</li>
+          <li><strong>直播间来源</strong>　收听 B 站直播页时，扩展只额外传递数字房间号。本机服务据此查询公开主播名和标题，用于历史记录和飞书直播间链接。扩展不发送原始网址、页面标题、正文或 Cookie，不读其他标签页。</li>
+          <li><strong>换页自动停止与同 URL 限制：</strong>检测到原标签页发生 SPA 地址变化、刷新、跨站跳转、关闭或替换时，会自动舍弃尾部约 0.8 秒缓冲并停止保存，需重新点击开始。<strong>同一 URL 内的自动连播无法识别</strong>，请将直播 A 独占一个标签页并关闭自动连播。</li>
+          <li><strong>静默与恢复声音：</strong>采集中默认阻断本地外放，不改系统音量也不影响其他标签页。建议停止前先暂停目标播放器；正常停止时扩展会尽量仅对仍是原始页面的原标签页保持静音（不会自动取消静音），右键该标签页选择「取消静音网站」即可恢复声音。</li>
+        </ul>
+      </section>
+    </main>
+
+    <script src="protocol.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

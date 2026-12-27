@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>听标 · 直播听记</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Compact Status Header -->
+    <header class="topbar" role="banner">
+      <div class="topbar-brand">
+        <span class="brand-mark" aria-hidden="true">听</span>
+        <div class="brand-titles">
+          <h1 class="brand-name">听标</h1>
+          <span class="brand-sub">直播听记 · 本机离线</span>
+        </div>
+      </div>
+
+      <div class="topbar-status" aria-label="系统就绪状态">
+        <button id="btn-engine-status" class="status-chip" type="button" title="查看本地语音识别引擎状态">
+          <span class="chip-dot" id="dot-engine"></span>
+          <span id="txt-engine">检查引擎…</span>
+        </button>
+        <button id="btn-feishu-status" class="status-chip" type="button" title="配置飞书自定义机器人提醒">
+          <span class="chip-dot" id="dot-feishu"></span>
+          <span id="txt-feishu">飞书：未配置</span>
+        </button>
+        <button id="btn-storage-status" class="status-chip" type="button" title="查看本机录音保存位置与隐私说明">
+          <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2.5 4.2A1.7 1.7 0 0 1 4.2 2.5h7.6a1.7 1.7 0 0 1 1.7 1.7v7.6a1.7 1.7 0 0 1-1.7 1.7H4.2a1.7 1.7 0 0 1-1.7-1.7V4.2zm2.2 1.8h6.6M4.7 9.5h4.2" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <span id="txt-storage">本机存储</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Narrow-Screen First-Screen Quick Jump Bar (<= 960px, e.g. 734px right-half window) -->
+    <nav id="mobile-quick-nav" class="narrow-quick-nav" aria-label="首屏快捷导航">
+      <button type="button" class="quick-nav-btn active" data-quick-nav="transcript">
+        <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 4.2h10M3 8h7.5M3 11.8h5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <span>转写</span>
+      </button>
+      <button type="button" class="quick-nav-btn" data-quick-nav="keywords">
+        <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3.2 8.4l4.4 4.4a1.2 1.2 0 0 0 1.7 0l3.9-3.9V3.2H7.5L3.2 7.5a.7.7 0 0 0 0 .9z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/>
+          <circle cx="10.4" cy="5.8" r="1" fill="currentColor"/>
+        </svg>
+        <span>关注词</span>
+        <span id="qbadge-kw-count" class="tab-badge">0</span>
+      </button>
+      <button type="button" class="quick-nav-btn" data-quick-nav="hits">
+        <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 2.4a3.6 3.6 0 0 0-3.6 3.6v2.2L3.2 10.6h9.6l-1.2-2.4V6A3.6 3.6 0 0 0 8 2.4zm-1.4 10.2a1.5 1.5 0 0 0 2.8 0" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>命中</span>
+        <span id="qbadge-hit-count" class="tab-badge">0</span>
+      </button>
+      <button type="button" class="quick-nav-btn" data-quick-nav="history">
+        <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.35"/>
+          <path d="M8 5v3.2l2.2 1.4" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+        </svg>
+        <span>历史</span>
+        <span id="qbadge-hist-count" class="tab-badge">0</span>
+      </button>
+    </nav>
+
+    <!-- Missing Model / Recovery Global Banner -->
+    <div id="global-alert" class="global-alert hidden" role="alert">
+      <div class="global-alert-body">
+        <strong id="global-alert-title">提示</strong>
+        <p id="global-alert-msg"></p>
+      </div>
+      <div class="global-alert-actions">
+        <button id="btn-global-retry" class="btn btn-secondary btn-sm hidden" type="button">重新检测</button>
+        <button id="btn-global-dismiss" class="btn btn-ghost btn-sm" type="button">知道了</button>
+      </div>
+    </div>
+
+    <!-- Main 2-Column Workspace -->
+    <main class="workspace" role="main">
+      <!-- Primary Listening / Transcript / Playback Column -->
+      <section class="primary-col" aria-label="听记与回听主工作区">
+        <!-- Source Selector & Session Control Card -->
+        <div class="card control-card">
+          <div class="control-head">
+            <div class="segmented" role="tablist" aria-label="音频来源模式">
+              <button
+                id="mode-bilibili"
+                class="seg-btn active"
+                role="tab"
+                aria-selected="true"
+                type="button"
+              >公开直播链接<span class="seg-tag">B 站</span></button>
+              <button
+                id="mode-tab"
+                class="seg-btn"
+                role="tab"
+                aria-selected="false"
+                type="button"
+              >已购或登录直播<span class="seg-tag">Chrome 单标签</span></button>
+            </div>
+
+            <div class="live-telemetry" aria-live="polite">
+              <span id="session-state-badge" class="state-badge state-idle">
+                <span class="state-symbol" id="session-state-symbol" aria-hidden="true">○</span>
+                <span id="session-state-text">待命</span>
+              </span>
+              <span id="session-timer" class="mono-timer" title="录音时间轴时长">00:00:00</span>
+              <div class="meter-wrap" title="实时音频到达信号">
+                <div class="meter-track" aria-hidden="true">
+                  <div id="audio-meter-fill" class="meter-fill"></div>
+                </div>
+                <span id="audio-signal-label" class="meter-label">无信号</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bilibili Mode Panel (Default Direct Mode) -->
+          <div id="panel-bilibili" class="source-panel">
+            <div class="input-row">
+              <label for="bili-input" class="sr-only">B 站直播间链接或房间号</label>
+              <input
+                id="bili-input"
+                class="text-input"
+                type="text"
+                placeholder="输入 B 站公开直播间链接或房间号（无需打开直播页）"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <div class="input-actions">
+                <button id="btn-bili-resolve" class="btn btn-secondary" type="button">解析房间</button>
+                <button id="btn-start-bili" class="btn btn-primary" type="button">
+                  <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="8" cy="8" r="4.5" fill="currentColor"/>
+                  </svg>
+                  <span>开始收听</span>
+                </button>
+                <button id="btn-stop-live" class="btn btn-danger hidden" type="button">
+                  <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/>
+                  </svg>
+                  <span>停止并保存</span>
+                </button>
+              </div>
+            </div>
+            <div id="bili-room-card" class="room-feedback hidden" aria-live="polite"></div>
+            <div class="mode-notice is-direct">
+              <svg class="ui-icon notice-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 9.2V8a5 5 0 0 1 10 0v1.2M3 9.2a1.6 1.6 0 0 0 1.6 1.6h.8V7.8h-.8A1.6 1.6 0 0 0 3 9.2zm10 0a1.6 1.6 0 0 1-1.6 1.6h-.8V7.8h.8A1.6 1.6 0 0 1 13 9.2z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <p class="field-hint">
+                <strong>后台静默收听，只听这个房间，其他声音不会录入。关闭页面仍在收听，回来点停止并保存（Mac 要保持唤醒）。</strong>
+                <span class="hint-sub">仅限 B 站公开直播间，不索取 Cookie；已购或需登录内容请切「已购或登录直播」。请只记录获准的内容。</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Desktop Chrome Single-Tab Audio Mode Panel (Purchased / Logged-in Streams) -->
+          <div id="panel-tab" class="source-panel hidden">
+            <div class="input-row">
+              <label for="tab-label-input" class="sr-only">本次收听备注名称</label>
+              <input
+                id="tab-label-input"
+                class="text-input"
+                type="text"
+                placeholder="可选备注，例如：已购直播课 / 秋季发布会"
+                maxlength="60"
+              />
+              <div class="input-actions">
+                <button id="btn-start-tab" class="btn btn-primary" type="button">
+                  <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <rect x="2.2" y="3.2" width="11.6" height="9.6" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                    <path d="M2.2 6h11.6" stroke="currentColor" stroke-width="1.4"/>
+                  </svg>
+                  <span>选择标签页并开始</span>
+                </button>
+                <button id="btn-stop-tab" class="btn btn-danger hidden" type="button">
+                  <svg class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+                    <rect x="4" y="4" width="8" height="8" rx="1.5" fill="currentColor"/>
+                  </svg>
+                  <span>停止并保存</span>
+                </button>
+              </div>
+            </div>
+            <div id="tab-feedback" class="room-feedback hidden" aria-live="polite"></div>
+            <div id="tab-notice-share" class="mode-notice is-tab">
+              <svg class="ui-icon notice-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.35"/>
+                <path d="M8 5.2v3.3M8 10.9h.01" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+              <p class="field-hint">
+                在桌面 Chrome 选择正在播放的<strong>单个浏览器标签页</strong>，勾选「共享标签页音频」。不录麦克风或整机声音。<strong>保持来源页和工作台都开着</strong>，刷新或关闭会中断。
+                <span class="hint-sub"><strong>不要在同一页换台或自动连播。</strong>结束前先暂停来源，停止共享可能恢复外放。保持 Mac 唤醒，合盖休眠后请检查播放与收听状态。只记录获准的内容。</span>
+              </p>
+            </div>
+            <div id="tab-notice-extension" class="mode-notice is-direct hidden" aria-live="polite">
+              <svg class="ui-icon notice-icon" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M3 9.2V8a5 5 0 0 1 10 0v1.2M3 9.2a1.6 1.6 0 0 0 1.6 1.6h.8V7.8h-.8A1.6 1.6 0 0 0 3 9.2zm10 0a1.6 1.6 0 0 1-1.6 1.6h-.8V7.8h.8A1.6 1.6 0 0 1 13 9.2z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <p class="field-hint">
+                <strong>Chrome 扩展正在后台静默收听。</strong>关掉工作台也会继续记录，重新打开可查看或停止。
+                <span class="hint-sub">请<strong>保留来源标签页</strong>并保持 Mac 唤醒。<strong>不要在同一页换台或自动连播。</strong>结束前先暂停来源。合盖休眠后请检查播放与收听状态，必要时重新开始。</span>
+              </p>
+            </div>
+            <div id="tab-extension-entry" class="ext-entry-bar">
+              <span class="ext-entry-copy">经常后台听已购直播？装扩展后关掉工作台也能持续记录（需保留来源页）。</span>
+              <a
+                id="link-extension-setup"
+                class="ext-entry-link"
+                href="/static/extension.html"
+                target="_blank"
+                rel="noopener noreferrer"
+              >关掉工作台也想听？设置 Chrome 扩展 ↗</a>
+            </div>
+          </div>
+
+          <!-- Active Session Live Status Message -->
+          <div id="live-status-bar" class="live-status-bar hidden" aria-live="polite">
+            <span class="live-pulse-dot" aria-hidden="true"></span>
+            <span id="live-status-source" class="live-source-name"></span>
+            <span id="live-status-msg" class="live-status-msg"></span>
+            <span id="live-bg-pill" class="live-bg-pill hidden">后台静默收听中 · 关闭此页仍继续</span>
+            <a id="live-status-link" class="ext-link hidden" target="_blank" rel="noopener noreferrer">打开原直播间 ↗</a>
+          </div>
+        </div>
+
+        <!-- Audio Review Player + Visual Keyword Marker Timeline -->
+        <div id="player-card" class="card player-card hidden" aria-label="录音回放与时间轴标记">
+          <div class="player-top">
+            <div class="player-session-meta">
+              <span class="player-title" id="player-session-title"></span>
+              <span class="player-sub" id="player-session-sub"></span>
+            </div>
+            <div class="player-export-group">
+              <button class="btn btn-secondary btn-sm" data-export="wav" type="button" title="导出带 RIFF 内嵌标记的 WAV 录音">WAV 含标记</button>
+              <button class="btn btn-secondary btn-sm" data-export="json" type="button" title="导出含时间轴的结构化 JSON 标记">JSON</button>
+              <button class="btn btn-secondary btn-sm" data-export="srt" type="button" title="导出 SRT 字幕文件">SRT</button>
+              <button class="btn btn-secondary btn-sm" data-export="txt" type="button" title="导出可读文本记录">TXT</button>
+              <button class="btn btn-secondary btn-sm" data-export="zip" type="button" title="打包下载录音与全部标记文件">全部打包</button>
+              <button id="btn-delete-current" class="btn btn-ghost-danger btn-sm" type="button">删除记录</button>
+            </div>
+          </div>
+
+          <audio id="audio-el" preload="metadata"></audio>
+
+          <div id="timeline-stage" class="timeline-stage">
+            <div class="timeline-legend">
+              <span id="timeline-legend-text">进度条标记（点单点回退约 2 秒起播；点空白轨道仅定位）</span>
+              <span class="legend-items">
+                <span class="legend-pair"><span class="legend-dot silent"></span>仅标记</span>
+                <span class="legend-pair"><span class="legend-dot notify"></span>标记并通知</span>
+              </span>
+            </div>
+
+            <div class="timeline-rail-wrap">
+              <div id="timeline-markers" class="timeline-markers" aria-label="关键词时间轴标记"></div>
+              <div
+                id="timeline-track"
+                class="timeline-track"
+                role="slider"
+                tabindex="0"
+                aria-label="录音播放进度与关键词标记时间轴"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+              >
+                <div id="timeline-progress" class="timeline-progress"></div>
+                <div id="timeline-playhead" class="timeline-playhead"></div>
+              </div>
+            </div>
+
+            <div id="timeline-cluster-panel" class="timeline-cluster-panel hidden" role="region" aria-label="时间段命中明细">
+              <div class="cluster-panel-head">
+                <div class="cluster-panel-title-wrap">
+                  <strong id="cluster-panel-range" class="mono"></strong>
+                  <span id="cluster-panel-summary" class="cluster-panel-summary"></span>
+                </div>
+                <button id="btn-close-cluster-panel" class="icon-close btn-close-cluster" type="button" aria-label="关闭时段明细">✕</button>
+              </div>
+              <div id="cluster-panel-keywords" class="cluster-panel-keywords"></div>
+              <div id="cluster-panel-list" class="cluster-panel-list"></div>
+              <div id="cluster-panel-more-wrap" class="load-more-wrap hidden">
+                <button id="btn-cluster-load-more" class="btn btn-secondary btn-sm" type="button">加载该时段更多命中</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="player-controls">
+            <div class="player-transport">
+              <button id="btn-play-toggle" class="btn btn-primary btn-sm btn-play" type="button" aria-label="播放或暂停">
+                <svg id="icon-play" class="ui-icon" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M5 3.4l8 4.6-8 4.6V3.4z" fill="currentColor"/>
+                </svg>
+                <svg id="icon-pause" class="ui-icon hidden" viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="4" y="3.2" width="2.8" height="9.6" rx="0.8" fill="currentColor"/>
+                  <rect x="9.2" y="3.2" width="2.8" height="9.6" rx="0.8" fill="currentColor"/>
+                </svg>
+                <span id="txt-play-toggle">播放</span>
+              </button>
+              <button id="btn-seek-back" class="btn btn-secondary btn-sm" type="button" title="后退 5 秒">-5s</button>
+              <button id="btn-seek-fwd" class="btn btn-secondary btn-sm" type="button" title="前进 5 秒">+5s</button>
+              <button id="btn-speed" class="btn btn-secondary btn-sm mono" type="button" title="切换播放倍速">1.0x</button>
+            </div>
+            <div class="player-time mono">
+              <span id="player-cur-time">00:00</span>
+              <span class="time-sep">/</span>
+              <span id="player-dur-time">00:00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wide Transcript Workspace Card -->
+        <div id="transcript-card" class="card transcript-card is-empty">
+          <div class="transcript-header">
+            <div class="transcript-title-row">
+              <h2>实时转写与原文标记</h2>
+              <span id="transcript-count" class="count-pill">0 段</span>
+            </div>
+            <div id="transcript-filter-bar" class="filter-chips" aria-label="按命中词筛选原文"></div>
+          </div>
+
+          <details id="input-breaks" class="input-breaks hidden">
+            <summary id="input-breaks-summary"></summary>
+            <div class="input-breaks-body">
+              <p>以下位置可能缺少内容。等待时间按本机时钟估算，播放器可能已补回部分音频。</p>
+              <ol id="input-breaks-list"></ol>
+            </div>
+          </details>
+          <div id="transcript-viewport" class="transcript-viewport" tabindex="0" aria-label="转写正文列表">
+            <!-- Empty Onboarding State (Compact, zero fabricated transcripts or hits) -->
+            <div id="empty-state" class="empty-state">
+              <div class="empty-top">
+                <div class="empty-badge">本机离线 · 静默收听</div>
+                <h3>边听直播边记原话，点词即回听原声</h3>
+                <p class="empty-desc">
+                  录音、转写与关注词全部留在本机；仅当你主动配置飞书并对词开启通知时才推送该条摘要。
+                </p>
+              </div>
+              <ol class="onboarding-steps">
+                <li>
+                  <span class="step-num">1</span>
+                  <div class="step-copy">
+                    <strong>添加关注词</strong>
+                    <span>设置如「发布会」「价格」，独立开关飞书提醒</span>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-num">2</span>
+                  <div class="step-copy">
+                    <strong>选择来源开听</strong>
+                    <span>公开直播填 B 站链接，已购或登录直播选 Chrome 单标签</span>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-num">3</span>
+                  <div class="step-copy">
+                    <strong>点标记回听与导出</strong>
+                    <span>自动回退 2 秒上下文，支持含标记 WAV 导出</span>
+                  </div>
+                </li>
+              </ol>
+            </div>
+
+            <div id="transcript-list" class="transcript-list hidden"></div>
+
+            <!-- Live Unfinalized Partial Line -->
+            <div id="partial-row" class="segment-row partial-row hidden" aria-live="polite">
+              <div class="seg-time mono" id="partial-time">00:00</div>
+              <div class="seg-body">
+                <span class="partial-tag">识别中</span>
+                <span id="partial-text"></span>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-jump-latest" class="jump-latest hidden" type="button">↓ 回到最新位置</button>
+        </div>
+      </section>
+
+      <!-- Side Utility Column: Keywords / Hits & Notifications / History -->
+      <aside id="side-col" class="side-col" aria-label="关注词、命中提醒与历史记录">
+        <div class="card side-card">
+          <div class="side-tabs" role="tablist" aria-label="侧栏功能切换">
+            <button id="tab-keywords" class="side-tab active" role="tab" aria-selected="true" type="button">
+              <span>关注词</span>
+              <span id="badge-kw-count" class="tab-badge">0</span>
+            </button>
+            <button id="tab-hits" class="side-tab" role="tab" aria-selected="false" type="button">
+              <span>命中提醒</span>
+              <span id="badge-hit-count" class="tab-badge">0</span>
+            </button>
+            <button id="tab-history" class="side-tab" role="tab" aria-selected="false" type="button">
+              <span>历史</span>
+              <span id="badge-hist-count" class="tab-badge">0</span>
+            </button>
+          </div>
+
+          <!-- TAB 1: Keywords Management -->
+          <div id="pane-keywords" class="side-pane">
+            <div id="feishu-unconfig-warn" class="inline-warn hidden" role="status">
+              <span class="inline-warn-text">有关注词开启了「标记并通知」，但飞书机器人尚未配置。</span>
+              <button id="btn-open-feishu-inline" class="link-btn nowrap-btn" type="button">立即配置</button>
+            </div>
+
+            <form id="kw-add-form" class="kw-form">
+              <label for="kw-input" class="sr-only">添加关注词</label>
+              <input
+                id="kw-input"
+                class="text-input"
+                type="text"
+                placeholder="输入关注词，例如：发布会、价格"
+                maxlength="64"
+                autocomplete="off"
+              />
+              <div class="kw-form-row">
+                <div class="notify-toggle" role="group" aria-label="新词提醒方式">
+                  <label class="radio-pill">
+                    <input type="radio" name="kw-notify" value="0" checked />
+                    <span>仅标记</span>
+                  </label>
+                  <label class="radio-pill">
+                    <input type="radio" name="kw-notify" value="1" />
+                    <span>标记并通知</span>
+                  </label>
+                </div>
+                <button class="btn btn-primary btn-sm" type="submit">添加</button>
+              </div>
+              <p id="kw-error" class="form-error hidden" role="alert"></p>
+            </form>
+
+            <p class="side-note">收听中可随时修改或暂停，下段定稿生效，不回写历史。</p>
+
+            <div id="kw-list" class="kw-list"></div>
+          </div>
+
+          <!-- TAB 2: Hits & Feishu Delivery Log -->
+          <div id="pane-hits" class="side-pane pane-hits hidden">
+            <div class="hits-subtabs" role="tablist" aria-label="命中位置与飞书发送切换">
+              <button
+                id="subtab-hits"
+                class="hits-subtab active"
+                role="tab"
+                aria-selected="true"
+                type="button"
+              >
+                <span>命中位置</span>
+                <span id="badge-subtab-hits" class="tab-badge">0</span>
+              </button>
+              <button
+                id="subtab-notifs"
+                class="hits-subtab"
+                role="tab"
+                aria-selected="false"
+                type="button"
+              >
+                <span>飞书发送</span>
+                <span id="badge-subtab-notifs" class="tab-badge">0</span>
+                <span id="notif-latest-tag" class="notif-latest-tag hidden"></span>
+              </button>
+            </div>
+
+            <div id="hits-section" class="hits-subpane">
+              <div class="hits-toolbar">
+                <select id="hits-filter-select" class="select-sm hits-filter-select" aria-label="按关注词筛选命中">
+                  <option value="">全部命中词</option>
+                </select>
+                <div class="sort-toggle" role="group" aria-label="命中排序方式">
+                  <button
+                    id="btn-hits-sort-newest"
+                    class="sort-btn active"
+                    type="button"
+                    aria-pressed="true"
+                  >最近在前</button>
+                  <button
+                    id="btn-hits-sort-oldest"
+                    class="sort-btn"
+                    type="button"
+                    aria-pressed="false"
+                  >最早在前</button>
+                </div>
+              </div>
+              <div id="hits-list-meta" class="hits-list-meta hidden" aria-live="polite"></div>
+              <div id="hits-list-viewport" class="hits-list-viewport" tabindex="0" aria-label="命中位置列表">
+                <div id="hits-list" class="hits-list"></div>
+                <div id="hits-load-more-wrap" class="load-more-wrap hidden">
+                  <button id="btn-hits-load-more" class="btn btn-secondary btn-sm" type="button">继续加载更多</button>
+                  <button id="btn-hits-load-all" class="btn btn-ghost btn-sm" type="button">显示全部</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="notifs-section" class="hits-subpane hidden">
+              <div class="pane-section-head">
+                <h3>飞书提醒记录（最新在前）</h3>
+                <button id="btn-refresh-notifs" class="link-btn nowrap-btn" type="button">刷新</button>
+              </div>
+              <div id="notifs-list-viewport" class="notifs-list-viewport" tabindex="0" aria-label="飞书提醒记录列表">
+                <div id="notifs-list" class="notifs-list"></div>
+                <div id="notifs-load-more-wrap" class="load-more-wrap hidden">
+                  <button id="btn-notifs-load-more" class="btn btn-secondary btn-sm" type="button">加载更早记录</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: Session History -->
+          <div id="pane-history" class="side-pane hidden">
+            <div class="pane-section-head">
+              <h3>历史听记</h3>
+              <button id="btn-refresh-history" class="link-btn nowrap-btn" type="button">刷新</button>
+            </div>
+            <div id="history-list" class="history-list"></div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Settings Modal: Feishu Bot + Local Privacy & Diagnostics -->
+  <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h2 id="modal-settings-title">飞书提醒与本机设置</h2>
+        <button id="btn-close-settings" class="icon-close" type="button" aria-label="关闭设置">✕</button>
+      </div>
+      <div class="modal-body">
+        <section class="settings-section">
+          <h3>飞书群自定义机器人</h3>
+          <p class="section-desc">
+            仅支持飞书官方 HTTPS 机器人地址（<code>https://open.feishu.cn/open-apis/bot/v2/hook/...</code>）。保存后不回显完整地址或密钥。<strong>「标记并通知」会把命中词、来源和部分原话发到群里，含已购直播的文字片段。</strong> B 站直连或扩展收听可显示公开主播名、标题和直播间链接。点击标题进入直播间。绝不发送音频、整篇转写或私密播放地址。
+          </p>
+
+          <div class="config-status-box">
+            <span>当前状态：</span>
+            <strong id="cfg-feishu-state">未配置</strong>
+            <span id="cfg-feishu-masked" class="mono muted"></span>
+          </div>
+
+          <form id="feishu-form" class="settings-form">
+            <div class="form-field">
+              <label for="feishu-url">Webhook 地址</label>
+              <input
+                id="feishu-url"
+                class="text-input"
+                type="url"
+                placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/xxxxxxxx"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="feishu-secret">签名校验密钥（可选，保存后不回显）</label>
+              <input
+                id="feishu-secret"
+                class="text-input"
+                type="password"
+                placeholder="如机器人未开启签名校验可留空；修改时重新输入"
+                autocomplete="new-password"
+              />
+              <label class="checkbox-row" id="row-clear-secret">
+                <input type="checkbox" id="feishu-clear-secret" />
+                <span>清除已保存的签名密钥</span>
+              </label>
+            </div>
+
+            <div class="form-field">
+              <label for="feishu-cooldown">同一关键词提醒冷却时间（秒，默认 60，设 0 表示不冷却）</label>
+              <input id="feishu-cooldown" class="text-input input-narrow" type="number" min="0" max="3600" value="60" />
+            </div>
+
+            <p id="feishu-form-feedback" class="form-feedback hidden" role="status"></p>
+
+            <div class="modal-actions">
+              <button class="btn btn-primary" type="submit">保存配置</button>
+              <button id="btn-feishu-test" class="btn btn-secondary" type="button">发送测试消息</button>
+              <button id="btn-feishu-clear" class="btn btn-ghost-danger" type="button">清除配置</button>
+            </div>
+          </form>
+        </section>
+
+        <div class="pane-divider"></div>
+
+        <section class="settings-section">
+          <h3>本机引擎、存储位置与隐私边界</h3>
+          <dl class="diag-list">
+            <div>
+              <dt>本地语音识别引擎</dt>
+              <dd id="diag-engine">—</dd>
+            </div>
+            <div>
+              <dt>数据与录音目录</dt>
+              <dd id="diag-data-dir" class="mono">—</dd>
+            </div>
+            <div>
+              <dt>已占用磁盘空间</dt>
+              <dd id="diag-disk">—</dd>
+            </div>
+            <div id="diag-pending-cleanup" class="hidden" role="status">
+              <dt>存储清理中</dt>
+              <dd>旧记录可能仍在数据库文件中。听标会自动重试。若持续显示，请关闭其他读取数据库的程序，并检查磁盘剩余空间。</dd>
+            </div>
+            <div>
+              <dt>网络与隐私说明</dt>
+              <dd>服务仅监听本机回环地址 <code>127.0.0.1</code>。联网用于首次安装模型、查询选定的 B 站直播间公开信息、公开直连取流和发送你配置的飞书提醒。录音和完整转写保存在本机。页面不含任何外部字体或第三方脚本。</dd>
+            </div>
+          </dl>
+          <div id="diag-recovery-box" class="recovery-box hidden">
+            <strong>如何安装或恢复本地识别模型：</strong>
+            <pre>./scripts/install.sh</pre>
+            <button id="btn-reload-engine" class="btn btn-secondary btn-sm" type="button">安装后重新检测引擎</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Delete Session) -->
+  <div id="modal-confirm" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-head">
+        <h2 id="confirm-title">确认删除记录</h2>
+        <button id="btn-close-confirm" class="icon-close" type="button" aria-label="取消">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirm-msg">删除后将同时移除该次听记的本机 WAV 录音文件与全部转写标记，且无法恢复。</p>
+        <div class="modal-actions">
+          <button id="btn-confirm-cancel" class="btn btn-secondary" type="button">取消</button>
+          <button id="btn-confirm-ok" class="btn btn-danger" type="button">确认删除</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
