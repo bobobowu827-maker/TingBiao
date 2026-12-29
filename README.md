@@ -103,4 +103,10 @@ shasum -a 256 -c SHA256SUMS
 - [Chrome 扩展](chrome-extension/) · 权限声明、音频采集与本机配对
 - [本机服务](tingbiao/) · FastAPI、[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)、SQLite 与工作台
 
-本次发布标记为 `v1.1.0`，对应 Chrome 扩展 `1.1.0`，配套 Python 服务保留独立版本号 `0.2.0`。
+上方下载链接指向 `v1.1.0`，对应 Chrome 扩展 `1.1.0`，配套 Python 服务保留独立版本号 `0.2.0`。
+
+## 许可证
+
+听标采用 [MITNC 1.0（MIT + NO CLAUDE）](LICENSE)，以源码可用（Source Available）形式发布。再分发时请保留版权声明和完整许可证。第三方依赖和语音识别模型沿用各自的许可证。
+
+这项许可从加入 `LICENSE` 的提交起适用，此前发布的 `v1.1.0` 安装包保持原样。
